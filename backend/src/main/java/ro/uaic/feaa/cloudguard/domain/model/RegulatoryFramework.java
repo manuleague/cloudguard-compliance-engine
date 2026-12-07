@@ -4,6 +4,12 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonManagedReference;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonPropertyOrder;
+import com.fasterxml.jackson.annotation.JsonRootName;
+
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -23,7 +29,12 @@ import jakarta.validation.constraints.Size;
 /**
  * Root entity pentru agregatul „Cadru de conformitate”
  * (lege, standard sau regulament intern). Componentă: SecurityPolicy.
+ *
+ * <p>JSON (Sprint 4): politicile se serializează în interiorul cadrului (@JsonManagedReference),
+ * iar legătura inversă SecurityPolicy.framework este @JsonBackReference, ca să nu apară cicluri.
  */
+@JsonRootName("framework")
+@JsonPropertyOrder({"id", "code", "name", "obligationLevel", "policies"})
 @Entity
 @Table(name = "regulatory_framework")
 public class RegulatoryFramework {
@@ -47,6 +58,7 @@ public class RegulatoryFramework {
     private ObligationLevel obligationLevel;
 
     @Valid
+    @JsonManagedReference
     @OneToMany(mappedBy = "framework", fetch = FetchType.LAZY,
             cascade = CascadeType.ALL, orphanRemoval = true)
     private List<SecurityPolicy> policies = new ArrayList<>();
@@ -55,7 +67,10 @@ public class RegulatoryFramework {
         // pentru JPA
     }
 
-    public RegulatoryFramework(String code, String name, ObligationLevel obligationLevel) {
+    @JsonCreator
+    public RegulatoryFramework(@JsonProperty("code") String code,
+                               @JsonProperty("name") String name,
+                               @JsonProperty("obligationLevel") ObligationLevel obligationLevel) {
         this.code = code;
         this.name = name;
         this.obligationLevel = obligationLevel;
@@ -83,6 +98,7 @@ public class RegulatoryFramework {
         }
     }
 
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     public Long getId() {
         return id;
     }

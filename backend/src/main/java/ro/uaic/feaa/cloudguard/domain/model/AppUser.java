@@ -1,5 +1,10 @@
 package ro.uaic.feaa.cloudguard.domain.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonPropertyOrder;
+import com.fasterxml.jackson.annotation.JsonRootName;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
@@ -17,7 +22,9 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
-/** Entitate de suport: utilizatorul aplicației, cu un rol. */
+/** Entitate de suport: utilizatorul aplicației, cu un rol. În JSON echipa apare doar prin teamId. */
+@JsonRootName("user")
+@JsonPropertyOrder({"id", "username", "email", "role", "teamId"})
 @Entity
 @EntityListeners(AppUserEntityListener.class)
 @Table(name = "app_user")
@@ -67,6 +74,12 @@ public class AppUser {
         }
     }
 
+    /** Id-ul echipei, citit din proxy fără a încărca echipa. */
+    @JsonProperty("teamId")
+    public Long teamId() {
+        return team == null ? null : team.getId();
+    }
+
     public boolean hasRole(UserRole expected) {
         return role == expected;
     }
@@ -87,6 +100,7 @@ public class AppUser {
         return role;
     }
 
+    @JsonIgnore
     public Team getTeam() {
         return team;
     }

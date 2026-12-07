@@ -3,6 +3,12 @@ package ro.uaic.feaa.cloudguard.domain.model;
 import java.time.LocalDate;
 import java.util.Objects;
 
+import com.fasterxml.jackson.annotation.JsonBackReference;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonPropertyOrder;
+import com.fasterxml.jackson.annotation.JsonRootName;
+
 import jakarta.persistence.AttributeOverride;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embedded;
@@ -25,7 +31,10 @@ import ro.uaic.feaa.cloudguard.domain.model.vo.Justification;
  * Component entity în agregatul „Încălcare”: excepția de risc cerută pentru o încălcare.
  * Se creează doar prin ComplianceViolation.requestException; solicitantul este
  * responsabilul încălcării (assignee).
+ * În JSON apare în interiorul încălcării; legătura înapoi este @JsonBackReference.
  */
+@JsonRootName("riskException")
+@JsonPropertyOrder({"id", "status", "justification", "validUntil", "decidedBy"})
 @Entity
 @Table(name = "risk_exception")
 public class RiskException {
@@ -35,6 +44,7 @@ public class RiskException {
     private Long id;
 
     /** One-to-one: cheie străină unică spre încălcare. */
+    @JsonBackReference
     @OneToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "violation_id", nullable = false, unique = true)
     private ComplianceViolation violation;
@@ -105,6 +115,12 @@ public class RiskException {
         return a != null && b != null && a.getId() != null && Objects.equals(a.getId(), b.getId());
     }
 
+    /** Ofițerul care a aprobat sau a respins excepția. */
+    @JsonProperty("decidedBy")
+    public String decidedBy() {
+        return approvedBy == null ? null : approvedBy.getUsername();
+    }
+
     public Long getId() {
         return id;
     }
@@ -113,6 +129,7 @@ public class RiskException {
         return violation;
     }
 
+    @JsonIgnore
     public AppUser getApprovedBy() {
         return approvedBy;
     }

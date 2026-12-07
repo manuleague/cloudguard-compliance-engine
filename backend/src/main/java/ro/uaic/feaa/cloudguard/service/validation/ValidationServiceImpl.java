@@ -80,7 +80,7 @@ public class ValidationServiceImpl implements ValidationService {
     @Override
     public void checkRole(AppUser user, UserRole... allowedRoles) {
         if (user == null || Arrays.stream(allowedRoles).noneMatch(user::hasRole)) {
-            throw new BusinessRuleException("Utilizatorul nu are dreptul să facă această operație");
+            throw new ForbiddenOperationException("Utilizatorul nu are dreptul să facă această operație");
         }
     }
 
@@ -88,7 +88,7 @@ public class ValidationServiceImpl implements ValidationService {
     public void checkTeamOwnership(AppUser user, CloudResource resource) {
         if (user.hasRole(UserRole.RESOURCE_OWNER)
                 && (user.getTeam() == null || !Objects.equals(user.getTeam().getId(), resource.getTeam().getId()))) {
-            throw new BusinessRuleException("Resursa " + resource.getName() + " nu aparține echipei tale");
+            throw new ForbiddenOperationException("Resursa " + resource.getName() + " nu aparține echipei tale");
         }
     }
 }

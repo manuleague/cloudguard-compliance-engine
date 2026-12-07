@@ -1,5 +1,7 @@
 package ro.uaic.feaa.cloudguard.service.workflow;
 
+import java.util.List;
+
 import ro.uaic.feaa.cloudguard.domain.model.AppUser;
 import ro.uaic.feaa.cloudguard.domain.model.CloudResource;
 import ro.uaic.feaa.cloudguard.domain.model.ObligationLevel;
@@ -19,6 +21,10 @@ public interface ResourceWorkflowService {
     void deleteResource(AppUser owner, String externalId);
 
     RegulatoryFramework defineFramework(AppUser officer, String code, String name, ObligationLevel level);
+
+    /** Sprint 4: cadrul și politicile lui, primite într-o singură cerere, se definesc într-o singură tranzacție. */
+    RegulatoryFramework defineFramework(AppUser officer, String code, String name, ObligationLevel level,
+                                        List<NewPolicy> policies);
 
     /** US-02: ofițerul de securitate definește o politică într-un cadru. */
     SecurityPolicy definePolicy(AppUser officer, String frameworkCode, NewPolicy data);

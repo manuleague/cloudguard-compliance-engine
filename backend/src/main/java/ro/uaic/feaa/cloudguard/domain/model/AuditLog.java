@@ -4,6 +4,11 @@ import java.time.LocalDateTime;
 
 import org.hibernate.annotations.Immutable;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonPropertyOrder;
+import com.fasterxml.jackson.annotation.JsonRootName;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
@@ -21,6 +26,8 @@ import jakarta.validation.constraints.NotNull;
  * Entitate de suport: o acțiune importantă din aplicație.
  * Este imutabilă (NFR-02): nu are setteri, iar Hibernate nu emite UPDATE pentru ea.
  */
+@JsonRootName("auditEntry")
+@JsonPropertyOrder({"id", "occurredAt", "action", "entityType", "entityId", "username", "ipAddress"})
 @Entity
 @Immutable
 @EntityListeners(AuditLogEntityListener.class)
@@ -69,6 +76,12 @@ public class AuditLog {
         this.occurredAt = occurredAt;
     }
 
+    /** Utilizatorul care a făcut acțiunea, în JSON doar prin numele lui. */
+    @JsonProperty("username")
+    public String username() {
+        return user == null ? null : user.getUsername();
+    }
+
     public Long getId() {
         return id;
     }
@@ -93,6 +106,7 @@ public class AuditLog {
         return ipAddress;
     }
 
+    @JsonIgnore
     public AppUser getUser() {
         return user;
     }

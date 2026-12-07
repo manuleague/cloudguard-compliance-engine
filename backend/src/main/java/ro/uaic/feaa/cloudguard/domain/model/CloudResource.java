@@ -7,6 +7,11 @@ import java.util.List;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonPropertyOrder;
+import com.fasterxml.jackson.annotation.JsonRootName;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
@@ -32,7 +37,14 @@ import ro.uaic.feaa.cloudguard.domain.model.vo.ResourceConfiguration;
 /**
  * Root entity pentru agregatul „Resursă cloud”.
  * Componentă: value object-ul ResourceConfiguration.
+ *
+ * <p>JSON (Sprint 4): echipa, politicile și încălcările nu se serializează ca obiecte
+ * (ar produce cicluri și ar încărca mult); apar ca teamId, policyCodes și complianceScore.
  */
+@JsonRootName("resource")
+@JsonPropertyOrder({"id", "externalId", "name", "resourceType", "environment", "provider",
+        "configuration", "teamId", "policyCodes", "complianceScore"})
+@JsonIgnoreProperties({"team", "policies", "violations", "production"})
 @Entity
 @EntityListeners(CloudResourceEntityListener.class)
 @Table(name = "cloud_resource")
@@ -130,6 +142,7 @@ public class CloudResource {
     }
 
     /** C4 (câmp calculat): 100 minus penalizările încălcărilor active, minimum 0. */
+    @JsonProperty("complianceScore")
     public int complianceScore() {
         return scoreFor(violations);
     }
@@ -192,6 +205,17 @@ public class CloudResource {
 
     public ResourceConfiguration getConfiguration() {
         return configuration;
+    }
+
+    @JsonProperty("teamId")
+    public Long teamId() {
+        return team == null ? null : team.getId();
+    }
+
+    /** Codurile politicilor asociate, în ordine alfabetică. */
+    @JsonProperty("policyCodes")
+    public List<String> policyCodes() {
+        return policies.stream().map(SecurityPolicy::getCode).sorted().toList();
     }
 
     public Team getTeam() {

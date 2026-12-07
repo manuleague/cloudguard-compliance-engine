@@ -1,6 +1,7 @@
 package ro.uaic.feaa.cloudguard.domain.model.vo;
 
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Objects;
 import java.util.Set;
@@ -8,10 +9,14 @@ import java.util.SortedSet;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonValue;
+
 /**
  * Tip de date propriu (VO custom data type): mulțimea porturilor deschise
  * ale unei resurse. Imutabil; fiecare port trebuie să fie între 1 și 65535.
- * Se salvează într-o singură coloană text, ex. "22,443" (vezi PortSetConverter).
+ * Se salvează într-o singură coloană text, ex. "22,443" (vezi PortSetConverter),
+ * iar în JSON este o listă de numere, ex. [22, 443].
  */
 public final class PortSet {
 
@@ -49,6 +54,13 @@ public final class PortSet {
         return new PortSet(parsed);
     }
 
+    /** Folosit la citirea JSON: [22, 443]. */
+    @JsonCreator
+    public static PortSet fromJson(Collection<Integer> ports) {
+        return ports == null ? EMPTY : new PortSet(Set.copyOf(ports));
+    }
+
+    @JsonValue
     public Set<Integer> values() {
         return ports;
     }
