@@ -1,5 +1,7 @@
 package ro.uaic.feaa.cloudguard.service.workflow;
 
+import java.util.List;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -96,6 +98,16 @@ public class ResourceWorkflowServiceImpl implements ResourceWorkflowService {
         }
         RegulatoryFramework saved = frameworkRepository.save(framework);
         auditService.record(officer, AuditAction.FRAMEWORK_CREATED, "RegulatoryFramework", saved.getId());
+        return saved;
+    }
+
+    @Override
+    public RegulatoryFramework defineFramework(AppUser officer, String code, String name, ObligationLevel level,
+                                               List<NewPolicy> policies) {
+        RegulatoryFramework saved = defineFramework(officer, code, name, level);
+        for (NewPolicy policy : policies == null ? List.<NewPolicy>of() : policies) {
+            definePolicy(officer, saved.getCode(), policy);
+        }
         return saved;
     }
 

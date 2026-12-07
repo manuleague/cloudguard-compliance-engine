@@ -1,0 +1,81 @@
+### CloudGuard API (Sprint 4) - cereri de încercare
+### Pornire: mvn spring-boot:run -Dspring-boot.run.profiles=demo
+### Utilizatori demo: emanuel (RESOURCE_OWNER, Platform), delia (SECURITY_OFFICER), auditor (AUDITOR)
+
+@api = http://localhost:8080/api
+
+### Resursele, cu scorul de conformitate (C4)
+GET {{api}}/resources
+
+### US-01: resursă nouă în echipa lui emanuel
+POST {{api}}/resources
+X-User: emanuel
+Content-Type: application/json
+
+{
+  "externalId": "aws-s3-invoices",
+  "name": "invoices-bucket",
+  "type": "STORAGE_BUCKET",
+  "environment": "PRODUCTION",
+  "provider": "AWS",
+  "configuration": { "encryptionEnabled": true, "publicAccess": true, "openPorts": [] }
+}
+
+### US-02: cadru nou cu politici (deserializare polimorfă după ruleAttribute)
+POST {{api}}/frameworks
+X-User: delia
+Content-Type: application/json
+
+{
+  "code": "ISO27001",
+  "name": "ISO/IEC 27001",
+  "obligationLevel": "RECOMMENDED",
+  "policies": [
+    { "code": "ISO-NET-001", "title": "Fără acces public", "ruleAttribute": "publicAccess",
+      "expectedValue": "false", "applicableType": "STORAGE_BUCKET", "baseSeverity": "HIGH" }
+  ]
+}
+
+### US-02: asocierea politicii cu resursa 4
+PUT {{api}}/resources/4/policies/ISO-NET-001
+X-User: delia
+
+### US-03: evaluare de conformitate
+POST {{api}}/assessments
+X-User: delia
+
+### Încălcările deschise
+GET {{api}}/violations?status=OPEN
+
+### Preluare: OPEN -> UNDER_REVIEW
+POST {{api}}/violations/1/review
+X-User: emanuel
+
+### US-04: rezolvare cu justificare
+POST {{api}}/violations/1/resolve
+X-User: emanuel
+Content-Type: application/json
+
+{ "justification": "Am activat criptarea discului pentru orders-db" }
+
+### FR-07: cerere de excepție de risc
+POST {{api}}/violations/2/review
+X-User: emanuel
+
+###
+POST {{api}}/violations/2/risk-exception
+X-User: emanuel
+Content-Type: application/json
+
+{ "justification": "Bucket-ul public este necesar până la migrarea CDN", "validUntil": "2027-03-31" }
+
+### FR-07: aprobare (A3: alt utilizator, SECURITY_OFFICER)
+POST {{api}}/violations/2/risk-exception/approve
+X-User: delia
+
+### C5: conformitatea pe echipe
+GET {{api}}/teams/compliance
+
+### US-05: jurnalul de audit
+GET {{api}}/audit
+X-User: auditor

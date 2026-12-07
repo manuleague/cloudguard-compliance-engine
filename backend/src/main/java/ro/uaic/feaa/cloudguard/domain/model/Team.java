@@ -4,6 +4,12 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonPropertyOrder;
+import com.fasterxml.jackson.annotation.JsonRootName;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -14,7 +20,13 @@ import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
-/** Entitate de suport: echipa care deține resurse cloud și are membri. */
+/**
+ * Entitate de suport: echipa care deține resurse cloud și are membri.
+ * JSON: doar id și nume; listele de resurse și membri au endpoint-uri proprii.
+ */
+@JsonRootName("team")
+@JsonPropertyOrder({"id", "name"})
+@JsonIgnoreProperties(value = {"resources", "members"}, ignoreUnknown = true)
 @Entity
 @Table(name = "team")
 public class Team {
@@ -38,10 +50,12 @@ public class Team {
         // pentru JPA
     }
 
-    public Team(String name) {
+    @JsonCreator
+    public Team(@JsonProperty("name") String name) {
         this.name = name;
     }
 
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     public Long getId() {
         return id;
     }

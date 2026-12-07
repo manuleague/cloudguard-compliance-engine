@@ -22,6 +22,14 @@ mvn spring-boot:run           # pornește aplicația
 mvn test                      # rulează testele (folosesc H2 în memorie, nu au nevoie de PostgreSQL)
 ```
 
+Cu date de încercare (echipe, utilizatori, cadrul NIS2 și trei resurse):
+
+```bash
+mvn spring-boot:run -Dspring-boot.run.profiles=demo
+```
+
+API-ul pornește pe `http://localhost:8080/api`. Exemple de cereri: `docs/api.http`.
+
 ## Sprint 2 — implementarea modelului de business
 
 Pachetul de bază: `ro.uaic.feaa.cloudguard`
@@ -117,3 +125,75 @@ Maparea JPA folosește exact tabelele și coloanele din diagrama SQL a documentu
 
 Jurnalul de audit nu poate fi modificat din aplicație: `AuditLog` este `@Immutable`,
 iar `AuditLogRepository` expune doar salvare și citire.
+
+## Sprint 4 — servicii RESTful
+
+| Livrabil | Unde se află |
+| --- | --- |
+| Clasa principală `@SpringBootApplication` | `CloudGuardApplication` |
+| Servicii REST `@RestController` + `@RequestMapping` | `web/controller` (8 controllere) |
+| Repository-uri `@Autowired` în controllere (RESTful resource services) | citirile din fiecare controller |
+| Servicii de workflow `@Autowired` în controllere (REST-RPC, opțional) | acțiunile POST din `ComplianceViolationRestController`, `AssessmentRestController` |
+| Entități `@Entity` adnotate `@Json...` (DTO) | `domain/model`, `domain/model/vo` |
+| DTO-uri pentru cererile care nu sunt entități | `web/dto`, plus `NewResource` și `NewPolicy` din `service/workflow` |
+| Configurare | `src/main/resources/application.properties` |
+| Teste JUnit REST cu clientul RestTemplate din Spring Boot | `src/test/java/.../web` |
+| Teste pentru maparea JSON | `src/test/java/.../domain/model/JsonMappingTest` |
+
+### Maparea JSON a entităților
+
+| Adnotare | Unde | De ce |
+| --- | --- | --- |
+| `@JsonRootName` | toate entitățile (`resource`, `framework`, `policy`, `violation`, …) | numele obiectului când se activează `WRAP_ROOT_VALUE` |
+| `@JsonIgnoreProperties` | `Team`, `CloudResource`, `ComplianceViolation` | relațiile mari sau ciclice nu se serializează |
+| `@JsonProperty` | constructori `@JsonCreator`, câmpuri calculate | `complianceScore` (C4), `timeToResolveHours` (C3), `teamId`, `policyCodes`, `resourceName`, `assignedTo` |
+| `@JsonManagedReference` / `@JsonBackReference` | `RegulatoryFramework.policies` ↔ `SecurityPolicy.framework`; `ComplianceViolation.riskException` ↔ `RiskException.violation` | agregatul se scrie întreg, fără cicluri |
+| `@JsonTypeInfo` + `@JsonSubTypes` | `SecurityPolicy` | „ruleAttribute” alege subclasa la citire (aceeași valoare ca discriminatorul JPA) |
+| `@JsonValue` / `@JsonCreator` | `PortSet` (listă `[22, 443]`), `Justification` (text) | value object-urile apar ca valori simple |
+
+### Identitatea utilizatorului
+
+Fiecare operație care schimbă date primește antetul `X-User` cu numele de utilizator
+(ex. `X-User: delia`). `ActingUserArgumentResolver` îl transformă în `AppUser`, iar regulile de rol
+rămân în serviciile de business. Modulul Spring Security (opțional în cerințe) nu este inclus încă.
+
+### Coduri HTTP
+
+| Situație | Cod |
+| --- | --- |
+| creare reușită | 201 + antet `Location` |
+| ștergere reușită | 204 |
+| validare V1–V5 eșuată, JSON invalid | 400 (cu lista `errors`) |
+| lipsește `X-User` sau utilizatorul nu există | 401 |
+| rol nepermis sau resursa altei echipe | 403 |
+| entitate inexistentă | 404 |
+| regulă de business încălcată (A1–A3, duplicat) | 409 |
+
+### Endpoint-uri
+
+| Metodă și cale | Rol cerut | Ce face |
+| --- | --- | --- |
+| `GET /api/teams`, `GET /api/teams/{id}` | – | echipele |
+| `POST /api/teams` | SECURITY_OFFICER | echipă nouă |
+| `GET /api/teams/compliance`, `GET /api/teams/{id}/compliance` | – | vederea C5 |
+| `GET /api/users[?role=]`, `GET /api/users/{id}`, `GET /api/users/me` | – | utilizatorii |
+| `POST /api/users` | SECURITY_OFFICER | utilizator nou |
+| `GET /api/resources[?environment=&provider=&team=]`, `GET /api/resources/{id}` | – | resursele, cu scorul C4 |
+| `GET /api/resources/{id}/violations` | – | încălcările resursei |
+| `POST /api/resources`, `PUT /api/resources/{id}`, `DELETE /api/resources/{id}` | RESOURCE_OWNER | US-01, FR-02 |
+| `PUT /api/resources/{id}/policies/{policyCode}` | SECURITY_OFFICER | US-02 asociere politică |
+| `GET /api/frameworks`, `GET /api/frameworks/{code}` | – | cadrele cu politicile lor |
+| `POST /api/frameworks`, `POST /api/frameworks/{code}/policies` | SECURITY_OFFICER | US-02 |
+| `GET /api/policies[?type=]`, `GET /api/policies/{code}` | – | politicile |
+| `POST /api/assessments` | SECURITY_OFFICER | US-03 evaluare |
+| `GET /api/violations[?status=&severity=]`, `GET /api/violations/{id}` | – | încălcările |
+| `GET /api/violations/overdue` | SECURITY_OFFICER, AUDITOR | termen SLA depășit |
+| `POST /api/violations/{id}/review` | RESOURCE_OWNER, SECURITY_OFFICER | OPEN → UNDER_REVIEW |
+| `POST /api/violations/{id}/resolve` | RESOURCE_OWNER | US-04 |
+| `POST /api/violations/{id}/risk-exception` | RESOURCE_OWNER | FR-07 cerere |
+| `POST /api/violations/{id}/risk-exception/approve` / `reject` | SECURITY_OFFICER | FR-07 decizie (A3) |
+| `GET /api/audit`, `GET /api/audit/{entityType}/{entityId}` | AUDITOR, SECURITY_OFFICER | US-05 |
+
+`spring.jpa.open-in-view` este acum `true`: contextul de persistență rămâne deschis pe durata
+cererii, ca utilizatorul din `X-User` să fie aceeași entitate în serviciile de workflow și ca
+relațiile LAZY să se poată citi la serializarea JSON.

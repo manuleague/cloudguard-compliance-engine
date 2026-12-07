@@ -8,11 +8,11 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.transaction.annotation.EnableTransactionManagement;
 
-import ro.uaic.feaa.cloudguard.service.audit.ClientIpProvider;
 
 /**
  * Configurația aplicației Spring: unde sunt entitățile și repository-urile,
  * plus bean-urile de suport folosite de serviciile de business.
+ * Adresa IP pentru audit vine din cererea HTTP curentă (web/support/RequestClientIpProvider).
  */
 @Configuration
 @EnableTransactionManagement
@@ -24,14 +24,5 @@ public class AppConfig {
     @Bean
     public Clock clock() {
         return Clock.systemDefaultZone();
-    }
-
-    /**
-     * Adresa IP salvată în jurnalul de audit. Până la stratul REST
-     * folosim adresa locală; controller-ele vor furniza IP-ul real al cererii.
-     */
-    @Bean
-    public ClientIpProvider clientIpProvider() {
-        return () -> "127.0.0.1";
     }
 }

@@ -1,5 +1,12 @@
 package ro.uaic.feaa.cloudguard.domain.model;
 
+import com.fasterxml.jackson.annotation.JsonBackReference;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonPropertyOrder;
+import com.fasterxml.jackson.annotation.JsonRootName;
+import com.fasterxml.jackson.annotation.JsonSubTypes;
+import com.fasterxml.jackson.annotation.JsonTypeInfo;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.DiscriminatorColumn;
 import jakarta.persistence.DiscriminatorType;
@@ -27,7 +34,20 @@ import ro.uaic.feaa.cloudguard.domain.model.vo.ResourceConfiguration;
  * <p>Sprint 3: clasa este abstractă și are câte o subclasă pentru fiecare atribut verificat
  * (moștenire SINGLE_TABLE). Coloana existentă rule_attribute este acum coloana discriminator,
  * deci schema din diagrama SQL nu se schimbă.
+ *
+ * <p>Sprint 4: aceeași coloană este și discriminatorul JSON. La citirea unui JSON, valoarea
+ * „ruleAttribute” alege subclasa (encryptionEnabled, publicAccess sau openPorts).
  */
+@JsonRootName("policy")
+@JsonPropertyOrder({"id", "code", "title", "ruleAttribute", "expectedValue", "applicableType",
+        "baseSeverity", "frameworkCode"})
+@JsonTypeInfo(use = JsonTypeInfo.Id.NAME, include = JsonTypeInfo.As.EXISTING_PROPERTY,
+        property = "ruleAttribute")
+@JsonSubTypes({
+        @JsonSubTypes.Type(value = EncryptionPolicy.class, name = ResourceConfiguration.ENCRYPTION_ENABLED),
+        @JsonSubTypes.Type(value = PublicAccessPolicy.class, name = ResourceConfiguration.PUBLIC_ACCESS),
+        @JsonSubTypes.Type(value = OpenPortsPolicy.class, name = ResourceConfiguration.OPEN_PORTS)
+})
 @Entity
 @Table(name = "security_policy")
 @Inheritance(strategy = InheritanceType.SINGLE_TABLE)
@@ -38,6 +58,7 @@ public abstract class SecurityPolicy {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @JsonBackReference
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "framework_id", nullable = false)
     private RegulatoryFramework framework;
@@ -123,6 +144,13 @@ public abstract class SecurityPolicy {
         return !appliesTo(resource) || isSatisfiedBy(resource.getConfiguration());
     }
 
+    /** Codul cadrului din care face parte politica (doar la ieșire). */
+    @JsonProperty(value = "frameworkCode", access = JsonProperty.Access.READ_ONLY)
+    public String frameworkCode() {
+        return framework == null ? null : framework.getCode();
+    }
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     public Long getId() {
         return id;
     }

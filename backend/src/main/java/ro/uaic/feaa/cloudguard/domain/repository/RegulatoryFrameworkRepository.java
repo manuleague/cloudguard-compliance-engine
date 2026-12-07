@@ -21,4 +21,8 @@ public interface RegulatoryFrameworkRepository extends JpaRepository<RegulatoryF
     /** Încarcă cadrul împreună cu politicile lui, într-o singură interogare (join fetch). */
     @Query("select distinct f from RegulatoryFramework f left join fetch f.policies where f.code = :code")
     Optional<RegulatoryFramework> findByCodeWithPolicies(@Param("code") String code);
+
+    /** Toate cadrele cu politicile lor, într-o singură interogare (folosită de API-ul REST). */
+    @Query("select distinct f from RegulatoryFramework f left join fetch f.policies order by f.code")
+    List<RegulatoryFramework> findAllWithPolicies();
 }

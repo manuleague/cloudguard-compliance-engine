@@ -15,4 +15,6 @@ public interface AppUserRepository extends JpaRepository<AppUser, Long> {
     Optional<AppUser> findByEmail(String email);
 
     List<AppUser> findByRole(UserRole role);
+
+    List<AppUser> findAllByOrderByUsernameAsc();
 }

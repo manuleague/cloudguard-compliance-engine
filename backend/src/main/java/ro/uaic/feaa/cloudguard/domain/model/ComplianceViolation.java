@@ -4,6 +4,12 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonManagedReference;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonPropertyOrder;
+import com.fasterxml.jackson.annotation.JsonRootName;
+
 import jakarta.persistence.AttributeOverride;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -28,7 +34,16 @@ import ro.uaic.feaa.cloudguard.domain.model.vo.Justification;
  * Root entity pentru agregatul „Încălcare de conformitate”.
  * Componente: RiskException (entitate) și Justification (value object).
  * Toate schimbările de status trec prin metodele agregatului (regula A2).
+ *
+ * <p>JSON (Sprint 4): resursa, politica și responsabilul apar prin câmpuri simple
+ * (resourceId, resourceName, policyCode, assignedTo); excepția de risc este componentă
+ * a agregatului și se serializează în interior (@JsonManagedReference).
  */
+@JsonRootName("violation")
+@JsonPropertyOrder({"id", "resourceId", "resourceName", "policyCode", "severity", "status", "active",
+        "assignedTo", "detectedAt", "slaDueAt", "resolvedAt", "timeToResolveHours", "resolution",
+        "riskException"})
+@JsonIgnoreProperties({"resource", "policy", "assignee"})
 @Entity
 @EntityListeners(ComplianceViolationEntityListener.class)
 @Table(name = "compliance_violation")
@@ -85,6 +100,7 @@ public class ComplianceViolation {
     private Justification resolution;
 
     @Valid
+    @JsonManagedReference
     @OneToOne(mappedBy = "violation", fetch = FetchType.EAGER,
             cascade = CascadeType.ALL, orphanRemoval = true)
     private RiskException riskException;
@@ -149,6 +165,7 @@ public class ComplianceViolation {
     }
 
     /** C3 (câmp calculat): orele dintre detectare și rezolvare; 0 dacă nu e rezolvată. */
+    @JsonProperty("timeToResolveHours")
     public long timeToResolveHours() {
         return resolvedAt == null ? 0 : Duration.between(detectedAt, resolvedAt).toHours();
     }
@@ -194,6 +211,27 @@ public class ComplianceViolation {
         if (j == null || j.getText() == null || j.getText().isBlank()) {
             throw new BusinessRuleException("Schimbarea statusului necesită o justificare");
         }
+    }
+
+    @JsonProperty("resourceId")
+    public Long resourceId() {
+        return resource == null ? null : resource.getId();
+    }
+
+    @JsonProperty("resourceName")
+    public String resourceName() {
+        return resource == null ? null : resource.getName();
+    }
+
+    @JsonProperty("policyCode")
+    public String policyCode() {
+        return policy == null ? null : policy.getCode();
+    }
+
+    /** Numele de utilizator al responsabilului. */
+    @JsonProperty("assignedTo")
+    public String assignedTo() {
+        return assignee == null ? null : assignee.getUsername();
     }
 
     public Long getId() {

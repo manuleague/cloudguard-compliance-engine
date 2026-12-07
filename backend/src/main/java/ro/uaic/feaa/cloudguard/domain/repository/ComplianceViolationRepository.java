@@ -25,6 +25,10 @@ public interface ComplianceViolationRepository extends JpaRepository<ComplianceV
 
     List<ComplianceViolation> findByStatusIn(Collection<ViolationStatus> statuses);
 
+    List<ComplianceViolation> findAllByOrderByDetectedAtDescIdDesc();
+
+    List<ComplianceViolation> findByResourceIdOrderByDetectedAtDesc(Long resourceId);
+
     List<ComplianceViolation> findBySeverityOrderByDetectedAtDesc(Severity severity);
 
     long countByStatus(ViolationStatus status);

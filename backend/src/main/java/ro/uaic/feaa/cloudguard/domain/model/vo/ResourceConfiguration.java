@@ -2,6 +2,10 @@ package ro.uaic.feaa.cloudguard.domain.model.vo;
 
 import java.util.Objects;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonPropertyOrder;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
 import jakarta.persistence.Embeddable;
@@ -10,6 +14,7 @@ import jakarta.persistence.Embeddable;
  * Value object: configurația de securitate a unei resurse cloud.
  * Nu are identitate proprie; se salvează în tabela cloud_resource.
  */
+@JsonPropertyOrder({"encryptionEnabled", "publicAccess", "openPorts"})
 @Embeddable
 public class ResourceConfiguration {
 
@@ -31,7 +36,10 @@ public class ResourceConfiguration {
         // pentru JPA
     }
 
-    public ResourceConfiguration(boolean encryptionEnabled, boolean publicAccess, PortSet openPorts) {
+    @JsonCreator
+    public ResourceConfiguration(@JsonProperty("encryptionEnabled") boolean encryptionEnabled,
+                                 @JsonProperty("publicAccess") boolean publicAccess,
+                                 @JsonProperty("openPorts") PortSet openPorts) {
         this.encryptionEnabled = encryptionEnabled;
         this.publicAccess = publicAccess;
         this.openPorts = openPorts == null ? PortSet.empty() : openPorts;

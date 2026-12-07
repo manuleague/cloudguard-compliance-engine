@@ -2,6 +2,9 @@ package ro.uaic.feaa.cloudguard.domain.model.vo;
 
 import java.util.Objects;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonValue;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 import jakarta.validation.constraints.NotBlank;
@@ -9,6 +12,7 @@ import jakarta.validation.constraints.Size;
 
 /**
  * Value object: justificarea unei rezolvări sau a unei excepții de risc (regula V4).
+ * În JSON este un simplu text.
  */
 @Embeddable
 public class Justification {
@@ -26,10 +30,12 @@ public class Justification {
         this.text = text == null ? null : text.trim();
     }
 
+    @JsonCreator
     public static Justification of(String text) {
         return new Justification(text);
     }
 
+    @JsonValue
     public String getText() {
         return text;
     }
