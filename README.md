@@ -3,13 +3,13 @@
 Aplicație web multi-tier care verifică dacă resursele cloud ale unei organizații respectă
 politicile de securitate definite în cadre de conformitate (lege, standard sau regulament intern).
 
-Stack: Java 17 · Spring Boot 3 · Spring Data JPA · PostgreSQL · React (frontend, în lucru).
+Stack: Java 17 · Spring Boot 3 · Spring Data JPA · PostgreSQL · React 19 · TypeScript · Vite.
 
 ## Structura
 
 ```
 backend/    aplicația Spring Boot (domeniu, servicii de business, teste)
-frontend/   interfața React (urmează)
+frontend/   interfața React (consumatori REST, controllere, pagini, teste)
 docs/       documentele de sprint și diagramele
 ```
 
@@ -29,6 +29,17 @@ mvn spring-boot:run -Dspring-boot.run.profiles=demo
 ```
 
 API-ul pornește pe `http://localhost:8080/api`. Exemple de cereri: `docs/api.http`.
+
+Interfața web (Node.js 22.12 sau mai nou), într-un al doilea terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev                   # http://localhost:5173, cu proxy pentru /api către localhost:8080
+```
+
+Utilizatori demo: `emanuel` (administrator de resurse), `delia` (ofițer de securitate), `auditor`.
+Autentificarea cere doar numele de utilizator, fără parolă (vezi „Identitatea utilizatorului”).
 
 ## Sprint 2 — implementarea modelului de business
 
@@ -197,3 +208,46 @@ rămân în serviciile de business. Modulul Spring Security (opțional în cerin
 `spring.jpa.open-in-view` este acum `true`: contextul de persistență rămâne deschis pe durata
 cererii, ca utilizatorul din `X-User` să fie aceeași entitate în serviciile de workflow și ca
 relațiile LAZY să se poată citi la serializarea JSON.
+
+## Sprint 5 — interfața web (Presentation Layer)
+
+| Livrabil | Unde se află |
+| --- | --- |
+| Consumatori REST (câte unul pentru fiecare controller din backend) | `frontend/src/api/consumers.ts`, peste `httpClient.ts` (antetul `X-User`, JSON, erori) |
+| Modelul DTO pe client | `frontend/src/model/dto.ts`; etichete în `labels.ts`, validări și drepturi în `rules.ts` |
+| Controllere UIX | `frontend/src/controllers`: câte un hook pentru fiecare pagină, sesiunea, `useLoader` și `useAction` |
+| Vederi (pagini) | `frontend/src/views` |
+| Controale vizuale reutilizabile | `frontend/src/components` |
+| Data binding | formulare cu componente controlate (`value` + `onChange`) |
+| Rutare | `frontend/src/routes.tsx` (React Router); filtrele stau în adresă |
+| Teste unitare | `frontend/tests/unit` (Vitest, Testing Library) |
+| Teste funcționale Selenium | `frontend/tests/e2e` (Chrome, backend și bază de date reale) |
+
+Drumul unei acțiuni: vedere → controller → consumator REST → API → controllerul reîncarcă datele → vedere.
+Regulile din `rules.ts` ascund acțiunile nepermise și arată erorile înainte de trimitere; backendul le verifică
+din nou pe toate.
+
+### Pagini
+
+| Adresă | Ce face | Cine |
+| --- | --- | --- |
+| `/login` | alegerea utilizatorului | toți |
+| `/` | panoul: scor pe echipă (C5), încălcări după severitate; rularea evaluării (US-03) | toți; evaluarea: ofițer |
+| `/resources`, `/resources/:id` | lista cu filtre și detaliile; asocierea politicilor (US-02) | toți; asocierea: ofițer |
+| `/resources/new`, `/resources/:id/edit` | adăugare, modificare; ștergerea este în detalii (US-01, FR-02) | administratorul echipei |
+| `/violations`, `/violations/:id` | lista cu filtre; analiză, rezolvare, excepție de risc (US-04, FR-07) | după rol și status |
+| `/frameworks` | cadre și politici (US-02) | toți; definirea: ofițer |
+| `/organization` | echipe și utilizatori | toți; crearea: ofițer |
+| `/audit` | jurnalul de audit (US-05) | auditor, ofițer |
+
+### Testare
+
+```bash
+cd frontend
+npm test                      # teste unitare, fără backend
+npm run build                 # verificarea tipurilor și pachetul de producție (dist/)
+npm run test:e2e              # Selenium; cere Chrome și backendul pornit cu profilul demo
+```
+
+Testele Selenium pornesc singure frontend-ul, dar **scriu în baza de date a backendului** (resurse, echipe,
+utilizatori cu nume unice). Pentru alt backend: variabila `API_URL`. Pentru a vedea browserul: `HEADED=1`.
